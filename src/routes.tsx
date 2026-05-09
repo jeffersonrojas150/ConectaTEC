@@ -5,6 +5,7 @@ import { LandingPage } from './components/landing/LandingPage';
 import { SearchPage } from './components/student/SearchPage';
 import { TutorProfilePage } from './components/student/TutorProfilePage';
 import { BookingPage } from './components/student/BookingPage';
+import { StudentPanel } from './components/student/StudentPanel';
 import { TutorPanel } from './components/tutor/TutorPanel';
 import { RoleGuard } from './components/auth/RoleGuard';
 
@@ -64,6 +65,22 @@ export const router = createBrowserRouter([
             <BookingPage />
           </RoleGuard>
         ),
+      },
+      {
+        path: 'estudiante',
+        element: <RoleGuard allow="student"><StudentPanel /></RoleGuard>,
+      },
+      {
+        path: 'estudiante/historial',
+        element: <RoleGuard allow="student"><StudentPanel /></RoleGuard>,
+      },
+      {
+        path: 'estudiante/mensajes',
+        element: <RoleGuard allow="student"><StudentPanel /></RoleGuard>,
+      },
+      {
+        path: 'estudiante/perfil',
+        element: <RoleGuard allow="student"><StudentPanel /></RoleGuard>,
       },
     ],
   },

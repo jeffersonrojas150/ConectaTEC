@@ -150,13 +150,29 @@ export function Navbar() {
                       </>
                     )}
                     {user.role === 'student' && (
-                      <button
-                        onClick={() => { navigate('/buscar'); setDropdownOpen(false); }}
-                        className="w-full flex items-center gap-2 px-4 py-3 text-sm text-[#334155] hover:bg-[#F8FAFC] transition-colors"
-                      >
-                        <Search className="w-4 h-4 text-[#1B4EBF]" />
-                        Buscar tutor
-                      </button>
+                      <>
+                        <button
+                          onClick={() => { navigate('/estudiante'); setDropdownOpen(false); }}
+                          className="w-full flex items-center gap-2 px-4 py-3 text-sm text-[#334155] hover:bg-[#F8FAFC] transition-colors"
+                        >
+                          <LayoutDashboard className="w-4 h-4 text-[#1B4EBF]" />
+                          Mi espacio
+                        </button>
+                        <button
+                          onClick={() => { navigate('/estudiante/perfil'); setDropdownOpen(false); }}
+                          className="w-full flex items-center gap-2 px-4 py-3 text-sm text-[#334155] hover:bg-[#F8FAFC] transition-colors"
+                        >
+                          <UserCircle className="w-4 h-4 text-[#1B4EBF]" />
+                          Mi perfil
+                        </button>
+                        <button
+                          onClick={() => { navigate('/buscar'); setDropdownOpen(false); }}
+                          className="w-full flex items-center gap-2 px-4 py-3 text-sm text-[#334155] hover:bg-[#F8FAFC] transition-colors"
+                        >
+                          <Search className="w-4 h-4 text-[#1B4EBF]" />
+                          Buscar tutor
+                        </button>
+                      </>
                     )}
 
                     <button

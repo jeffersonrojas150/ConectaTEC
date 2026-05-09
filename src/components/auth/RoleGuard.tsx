@@ -30,7 +30,7 @@ export function RoleGuard({ allow, children, allowGuest = false }: RoleGuardProp
   }
 
   if (allow === 'tutor' && user.role === 'student') {
-    return <Navigate to="/buscar" replace />;
+    return <Navigate to="/estudiante" replace />;
   }
 
   return <>{children}</>;
