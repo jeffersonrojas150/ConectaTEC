@@ -1,0 +1,12 @@
+:root {
+  --color-primary: #1B4EBF;
+  --color-primary-dark: #1338A0;
+  --color-accent: #F97316;
+  --color-accent-dark: #EA6C0A;
+  --color-bg: #F8FAFC;
+  --color-text: #0F172A;
+  --color-muted: #64748B;
+}
+
+html, body, #root { height: 100%; }
+body { background: var(--color-bg); color: var(--color-text); }
