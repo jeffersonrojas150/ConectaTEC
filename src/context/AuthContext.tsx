@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { getInstitutionDomains, InstitutionType } from '../data/mockData';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 export type UserRole = 'student' | 'tutor';
@@ -9,6 +10,7 @@ export interface AuthUser {
   email: string;
   role: UserRole;
   university: string;
+  institutionType?: InstitutionType;
   initials: string;
 }
 
@@ -25,6 +27,7 @@ export interface RegisterData {
   password: string;
   role: UserRole;
   university: string;
+  institutionType?: InstitutionType;
 }
 
 // ─── Usuarios mock pre-cargados ───────────────────────────────────────────────
@@ -36,6 +39,7 @@ const MOCK_USERS: (AuthUser & { password: string })[] = [
     password: '123456',
     role: 'student',
     university: 'PUCP',
+    institutionType: 'university',
     initials: 'ED',
   },
   {
@@ -45,6 +49,7 @@ const MOCK_USERS: (AuthUser & { password: string })[] = [
     password: '123456',
     role: 'tutor',
     university: 'PUCP',
+    institutionType: 'university',
     initials: 'CM',
   },
   {
@@ -54,11 +59,24 @@ const MOCK_USERS: (AuthUser & { password: string })[] = [
     password: '123456',
     role: 'tutor',
     university: 'UPC',
+    institutionType: 'university',
     initials: 'AS',
   },
 ];
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
+const USER_STORAGE_KEY = 'conectatec:user';
+const USERS_DB_STORAGE_KEY = 'conectatec:users';
+
+function readStoredValue<T>(key: string, fallback: T): T {
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 function getInitials(name: string) {
   return name
     .split(' ')
@@ -68,13 +86,32 @@ function getInitials(name: string) {
     .toUpperCase();
 }
 
+function getEmailDomain(email: string) {
+  return email.trim().toLowerCase().split('@')[1] ?? '';
+}
+
+function isValidInstitutionalEmail(email: string, institution: string) {
+  const domain = getEmailDomain(email);
+  const allowedDomains = getInstitutionDomains(institution);
+  return allowedDomains.some(allowed => domain === allowed || domain.endsWith(`.${allowed}`));
+}
+
 // ─── Context ──────────────────────────────────────────────────────────────────
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(() => readStoredValue<AuthUser | null>(USER_STORAGE_KEY, null));
   // Base mutable de usuarios (incluye los que se registren en la sesión)
-  const [usersDb, setUsersDb] = useState(MOCK_USERS);
+  const [usersDb, setUsersDb] = useState(() => readStoredValue(USERS_DB_STORAGE_KEY, MOCK_USERS));
+
+  useEffect(() => {
+    if (user) window.localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
+    else window.localStorage.removeItem(USER_STORAGE_KEY);
+  }, [user]);
+
+  useEffect(() => {
+    window.localStorage.setItem(USERS_DB_STORAGE_KEY, JSON.stringify(usersDb));
+  }, [usersDb]);
 
   const login = async (email: string, password: string) => {
     // Simula latencia de red
@@ -96,6 +133,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const register = async (data: RegisterData) => {
     await new Promise(r => setTimeout(r, 700));
 
+    if (!isValidInstitutionalEmail(data.email, data.university)) {
+      const domains = getInstitutionDomains(data.university);
+      const expected = domains.length ? domains.join(', ') : 'un dominio institucional valido';
+      return { ok: false, error: `Usa tu correo institucional de ${data.university} (${expected}).` };
+    }
+
     const exists = usersDb.some(
       u => u.email.toLowerCase() === data.email.toLowerCase()
     );
@@ -111,6 +154,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       password: data.password,
       role: data.role,
       university: data.university,
+      institutionType: data.institutionType,
       initials: getInitials(data.name),
     };
 

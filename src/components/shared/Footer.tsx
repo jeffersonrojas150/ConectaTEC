@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
-import { BookOpen, Instagram, Linkedin, Twitter, Mail, Phone } from 'lucide-react';
+import { Instagram, Linkedin, Twitter, Mail, Phone } from 'lucide-react';
+import logoConectaTec from '../../assets/logoConectaTec.jpeg';
 
 export function Footer() {
   return (
@@ -8,8 +9,8 @@ export function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-10">
           <div className="col-span-1 md:col-span-1">
             <div className="flex items-center gap-2 mb-4">
-              <div className="w-8 h-8 rounded-lg bg-[#1B4EBF] flex items-center justify-center">
-                <BookOpen className="w-4 h-4 text-white" />
+              <div className="w-9 h-9 rounded-lg bg-white flex items-center justify-center overflow-hidden">
+                <img src={logoConectaTec} alt="ConectaTEC" className="w-7 h-7 object-contain" />
               </div>
               <span className="text-xl font-bold">
                 Conecta<span className="text-[#F97316]">TEC</span>

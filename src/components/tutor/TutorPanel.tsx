@@ -1,13 +1,15 @@
 import { useState, useCallback } from 'react';
-import { NavLink, useLocation } from 'react-router';
+import { Link, NavLink, useLocation } from 'react-router';
 import {
   Calendar, History, LayoutDashboard, DollarSign, Star,
   Users, CheckCircle2, Clock, XCircle, CalendarClock, Save,
   Info, MessageCircle, ChevronRight, UserCircle, Plus, X as XIcon,
+  Video, ExternalLink,
 } from 'lucide-react';
-import { sessions, tutors, subjects, universities } from '../../data/mockData';
+import { subjects, universities } from '../../data/mockData';
 import { useAuth } from '../../context/AuthContext';
 import { ChatModal, chatStore, getStoreKey } from '../shared/ChatModal';
+import { LearningSession, useAppData } from '../../context/AppDataContext';
 
 // ─── Config grilla horario ────────────────────────────────────────────────────
 const HOURS = [
@@ -49,7 +51,10 @@ const MOCK_STUDENTS = [
 // ─── Componente principal ─────────────────────────────────────────────────────
 export function TutorPanel() {
   const { user } = useAuth();
+  const { tutors, sessions, getTutorForUser } = useAppData();
   const { pathname } = useLocation();
+  const loggedTutor = getTutorForUser(user) ?? tutors[0];
+  const tutorSessions = sessions.filter(s => s.tutorId === loggedTutor.id);
 
   const view = pathname.endsWith('/historial') ? 'history'
     : pathname.endsWith('/calendario')         ? 'calendar'
@@ -59,9 +64,9 @@ export function TutorPanel() {
     : 'dashboard';
 
   // Stats
-  const totalEarnings = sessions.filter(s => s.status === 'completed').reduce((a, s) => a + s.earnings, 0);
-  const upcoming  = sessions.filter(s => s.status === 'upcoming');
-  const completed = sessions.filter(s => s.status === 'completed');
+  const totalEarnings = tutorSessions.filter(s => s.status === 'completed').reduce((a, s) => a + s.earnings, 0);
+  const upcoming  = tutorSessions.filter(s => s.status === 'upcoming');
+  const completed = tutorSessions.filter(s => s.status === 'completed');
   const avgRating = completed.length
     ? (completed.reduce((a, s) => a + (s.rating ?? 0), 0) / completed.length).toFixed(1)
     : '—';
@@ -92,8 +97,6 @@ export function TutorPanel() {
 
   // Chat
   // Tutor logueado → usamos el primer tutor del mock (en una app real sería el tutor autenticado)
-  const loggedTutor = tutors[0];
-
   // Perfil editable — inicializado con datos del tutor mock
   const [profileForm, setProfileForm] = useState({
     name:        loggedTutor.name,
@@ -218,7 +221,7 @@ export function TutorPanel() {
         <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6">
           <h2 className="text-lg font-bold text-[#0F172A] mb-4">Historial de sesiones</h2>
           <div className="divide-y divide-[#E2E8F0]">
-            {sessions.map(s => <SessionRow key={s.id} session={s} />)}
+            {tutorSessions.map(s => <SessionRow key={s.id} session={s} />)}
           </div>
         </div>
       )}
@@ -688,7 +691,7 @@ function Stat({ icon: Icon, label, value, color }: {
   );
 }
 
-function SessionRow({ session: s }: { session: typeof sessions[number] }) {
+function SessionRow({ session: s }: { session: LearningSession }) {
   const statusMap = {
     completed:   { label: 'Completada', icon: CheckCircle2, cls: 'text-[#16A34A] bg-[#DCFCE7]' },
     upcoming:    { label: 'Próxima',    icon: Clock,        cls: 'text-[#1B4EBF] bg-[#EEF4FF]' },
@@ -697,8 +700,9 @@ function SessionRow({ session: s }: { session: typeof sessions[number] }) {
   } as const;
   const st = statusMap[s.status];
   const Icon = st.icon;
+  const canJoin = s.status === 'upcoming' || s.status === 'in_progress';
   return (
-    <div className="flex items-center gap-4 py-4">
+    <div className="flex items-center gap-4 py-4 flex-wrap sm:flex-nowrap">
       <div className="w-10 h-10 rounded-full bg-[#1B4EBF] text-white flex items-center justify-center text-xs font-bold flex-shrink-0">
         {s.studentInitials}
       </div>
@@ -706,11 +710,23 @@ function SessionRow({ session: s }: { session: typeof sessions[number] }) {
         <div className="text-sm font-semibold text-[#0F172A]">{s.studentName} · {s.course}</div>
         <div className="text-xs text-[#64748B]">{s.date} · {s.time} · {s.duration} min</div>
       </div>
-      <span className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full ${st.cls}`}>
-        <Icon className="w-3 h-3" /> {st.label}
-      </span>
-      <div className="text-sm font-bold text-[#0F172A] w-16 text-right flex-shrink-0">
-        S/ {s.earnings}
+      <div className="flex items-center gap-2 flex-wrap justify-end">
+        <span className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full ${st.cls}`}>
+          <Icon className="w-3 h-3" /> {st.label}
+        </span>
+        {canJoin && (
+          <>
+            <Link to={`/sesion/${s.id}`} className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#1B4EBF] text-white hover:bg-[#1338A0]">
+              <Video className="w-3.5 h-3.5" /> Entrar
+            </Link>
+            <a href={s.meetUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-[#334155] hover:border-[#1B4EBF] hover:text-[#1B4EBF]">
+              <ExternalLink className="w-3.5 h-3.5" /> Meet
+            </a>
+          </>
+        )}
+        <div className="text-sm font-bold text-[#0F172A] w-16 text-right flex-shrink-0">
+          S/ {s.earnings}
+        </div>
       </div>
     </div>
   );

@@ -1,8 +1,9 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router';
-import { BookOpen, Menu, X, LogOut, LayoutDashboard, Search, ChevronDown, UserCircle } from 'lucide-react';
+import { Menu, X, LogOut, LayoutDashboard, Search, ChevronDown, UserCircle } from 'lucide-react';
 import { LoginModal } from '../auth/LoginModal';
 import { useAuth } from '../../context/AuthContext';
+import logoConectaTec from '../../assets/logoConectaTec.jpeg';
 
 export function Navbar() {
   const { user, logout } = useAuth();
@@ -58,8 +59,8 @@ export function Navbar() {
 
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-[#1B4EBF] flex items-center justify-center">
-              <BookOpen className="w-4 h-4 text-white" />
+            <div className="w-9 h-9 rounded-lg bg-white border border-[#E2E8F0] flex items-center justify-center overflow-hidden">
+              <img src={logoConectaTec} alt="ConectaTEC" className="w-7 h-7 object-contain" />
             </div>
             <span className="text-xl font-bold text-[#0F172A]">
               Conecta<span className="text-[#F97316]">TEC</span>

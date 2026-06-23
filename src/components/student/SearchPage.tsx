@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { Search, Star, ShieldCheck, Clock, Filter, LogIn, Lock } from 'lucide-react';
-import { tutors, universities, institutes, subjects } from '../../data/mockData';
+import { universities, institutes, subjects } from '../../data/mockData';
 import { ImageWithFallback } from '../figma/ImageWithFallback';
 import { useAuth } from '../../context/AuthContext';
 import { LoginModal } from '../auth/LoginModal';
+import { useAppData } from '../../context/AppDataContext';
 
 export function SearchPage() {
   const { user } = useAuth();
+  const { tutors } = useAppData();
   const isGuest = !user;
 
   const [query, setQuery] = useState('');

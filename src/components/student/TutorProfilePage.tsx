@@ -1,15 +1,16 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { Star, ShieldCheck, Clock, CheckCircle2, Award, ArrowLeft, MessageCircle } from 'lucide-react';
-import { tutors } from '../../data/mockData';
 import { ImageWithFallback } from '../figma/ImageWithFallback';
 import { ChatModal } from '../shared/ChatModal';
 import { useAuth } from '../../context/AuthContext';
 import { LoginModal } from '../auth/LoginModal';
+import { useAppData } from '../../context/AppDataContext';
 
 export function TutorProfilePage() {
   const { id } = useParams();
   const { user } = useAuth();
+  const { tutors } = useAppData();
   const tutor = tutors.find(t => t.id === id);
 
   const [chatOpen, setChatOpen] = useState(false);

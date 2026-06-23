@@ -8,6 +8,7 @@ import { BookingPage } from './components/student/BookingPage';
 import { StudentPanel } from './components/student/StudentPanel';
 import { TutorPanel } from './components/tutor/TutorPanel';
 import { RoleGuard } from './components/auth/RoleGuard';
+import { VideoSessionPage } from './components/shared/VideoSessionPage';
 
 function Layout() {
   return (
@@ -81,6 +82,10 @@ export const router = createBrowserRouter([
       {
         path: 'estudiante/perfil',
         element: <RoleGuard allow="student"><StudentPanel /></RoleGuard>,
+      },
+      {
+        path: 'sesion/:sessionId',
+        element: <RoleGuard allow="any"><VideoSessionPage /></RoleGuard>,
       },
     ],
   },

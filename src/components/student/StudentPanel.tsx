@@ -4,11 +4,13 @@ import {
   LayoutDashboard, History, UserCircle, Star, BookOpen,
   CheckCircle2, Clock, XCircle, Search, Calendar,
   Save, User, Mail, GraduationCap, Info, MessageCircle, ChevronRight,
+  Video, ExternalLink,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { tutors, universities, institutes } from '../../data/mockData';
+import { universities, institutes } from '../../data/mockData';
 import { ImageWithFallback } from '../figma/ImageWithFallback';
 import { ChatModal, chatStore, getStoreKey } from '../shared/ChatModal';
+import { LearningSession, useAppData } from '../../context/AppDataContext';
 
 // ─── Sesiones mock del estudiante ─────────────────────────────────────────────
 const STUDENT_SESSIONS = [
@@ -25,6 +27,7 @@ type InstitutionType = 'university' | 'institute';
 // ─── Componente principal ─────────────────────────────────────────────────────
 export function StudentPanel() {
   const { user } = useAuth();
+  const { tutors, sessions, rateSession } = useAppData();
   const { pathname } = useLocation();
 
   const view = pathname.endsWith('/historial') ? 'history'
@@ -33,8 +36,9 @@ export function StudentPanel() {
     : 'dashboard';
 
   // Stats
-  const upcoming  = STUDENT_SESSIONS.filter(s => s.status === 'upcoming');
-  const completed = STUDENT_SESSIONS.filter(s => s.status === 'completed');
+  const studentSessions = sessions.filter(s => s.studentId === user?.id);
+  const upcoming  = studentSessions.filter(s => s.status === 'upcoming');
+  const completed = studentSessions.filter(s => s.status === 'completed');
   const totalPaid = completed.reduce((a, s) => a + s.paid, 0);
   const avgRating = completed.filter(s => s.rating).length
     ? (completed.reduce((a, s) => a + (s.rating ?? 0), 0) / completed.length).toFixed(1)
@@ -45,7 +49,7 @@ export function StudentPanel() {
   const [chatOpen, setChatOpen]         = useState(false);
 
   // Tutores únicos con los que el estudiante ha tenido sesiones
-  const sessionTutors = [...new Map(STUDENT_SESSIONS.map(s => [s.tutorId, s])).values()]
+  const sessionTutors = [...new Map(studentSessions.map(s => [s.tutorId, s])).values()]
     .map(s => {
       const tutor = tutors.find(t => t.id === s.tutorId);
       return tutor ? { tutor, lastCourse: s.course } : null;
@@ -66,6 +70,9 @@ export function StudentPanel() {
   });
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileSaved,  setProfileSaved]  = useState(false);
+  const [ratingSession, setRatingSession] = useState<LearningSession | null>(null);
+  const [ratingValue, setRatingValue] = useState(5);
+  const [ratingComment, setRatingComment] = useState('');
 
   const handleProfileSave = async () => {
     setProfileSaving(true);
@@ -76,6 +83,20 @@ export function StudentPanel() {
   };
 
   const institutionList = instType === 'university' ? universities : institutes;
+
+  const submitRating = () => {
+    if (!ratingSession || !user) return;
+    rateSession({
+      sessionId: ratingSession.id,
+      rating: ratingValue,
+      comment: ratingComment,
+      studentName: user.name,
+      studentInitials: user.initials,
+    });
+    setRatingSession(null);
+    setRatingValue(5);
+    setRatingComment('');
+  };
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -184,11 +205,11 @@ export function StudentPanel() {
       {view === 'history' && (
         <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6">
           <h2 className="text-lg font-bold text-[#0F172A] mb-4">Historial de sesiones</h2>
-          {STUDENT_SESSIONS.length === 0 ? (
+          {studentSessions.length === 0 ? (
             <p className="text-sm text-[#64748B]">Aún no tienes sesiones registradas.</p>
           ) : (
             <div className="divide-y divide-[#E2E8F0]">
-              {STUDENT_SESSIONS.map(s => <StudentSessionRow key={s.id} session={s} showAll />)}
+              {studentSessions.map(s => <StudentSessionRow key={s.id} session={s} showAll onRate={setRatingSession} />)}
             </div>
           )}
         </div>
@@ -303,6 +324,45 @@ export function StudentPanel() {
             availableNow: activeTutor.availableNow,
           }}
         />
+      )}
+      {ratingSession && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setRatingSession(null)} />
+          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
+            <h2 className="text-lg font-extrabold text-[#0F172A] mb-1">Calificar tutor</h2>
+            <p className="text-sm text-[#64748B] mb-5">
+              {ratingSession.tutorName} · {ratingSession.course}
+            </p>
+
+            <div className="flex items-center justify-center gap-2 mb-5">
+              {Array.from({ length: 5 }).map((_, i) => {
+                const value = i + 1;
+                return (
+                  <button key={value} onClick={() => setRatingValue(value)} className="p-1">
+                    <Star className={`w-8 h-8 ${value <= ratingValue ? 'fill-[#F97316] text-[#F97316]' : 'text-[#CBD5E1]'}`} />
+                  </button>
+                );
+              })}
+            </div>
+
+            <textarea
+              rows={4}
+              value={ratingComment}
+              onChange={e => setRatingComment(e.target.value)}
+              placeholder="Cuéntanos cómo fue la tutoría..."
+              className="w-full px-4 py-3 border border-[#E2E8F0] rounded-xl text-sm text-[#0F172A] resize-none focus:outline-none focus:ring-2 focus:ring-[#1B4EBF]/20 focus:border-[#1B4EBF]"
+            />
+
+            <div className="flex justify-end gap-3 mt-5">
+              <button onClick={() => setRatingSession(null)} className="px-4 py-2.5 rounded-xl border border-[#E2E8F0] text-sm font-semibold text-[#334155] hover:border-[#CBD5E1]">
+                Cancelar
+              </button>
+              <button onClick={submitRating} className="px-4 py-2.5 rounded-xl bg-[#F97316] text-white text-sm font-semibold hover:bg-[#EA6C0A]">
+                Guardar calificación
+              </button>
+            </div>
+          </div>
+        </div>
       )}
       {view === 'profile' && (
         <div className="space-y-5 max-w-2xl">
@@ -454,19 +514,22 @@ function StatCard({ icon: Icon, label, value, color }: {
   );
 }
 
-function StudentSessionRow({ session: s, showAll }: {
-  session: typeof STUDENT_SESSIONS[number]; showAll?: boolean;
+function StudentSessionRow({ session: s, showAll, onRate }: {
+  session: LearningSession; showAll?: boolean; onRate?: (session: LearningSession) => void;
 }) {
   const statusMap = {
     completed:  { label: 'Completada', icon: CheckCircle2, cls: 'text-[#16A34A] bg-[#DCFCE7]' },
     upcoming:   { label: 'Próxima',    icon: Calendar,     cls: 'text-[#1B4EBF] bg-[#EEF4FF]' },
     cancelled:  { label: 'Cancelada',  icon: XCircle,      cls: 'text-[#DC2626] bg-[#FEE2E2]' },
+    in_progress:{ label: 'En curso',   icon: Clock,        cls: 'text-[#F97316] bg-[#FFF4EC]' },
   } as const;
   const st   = statusMap[s.status];
   const Icon = st.icon;
+  const canJoin = s.status === 'upcoming' || s.status === 'in_progress';
+  const canRate = showAll && s.status === 'completed' && !s.rating && onRate;
 
   return (
-    <div className="flex items-center gap-4 py-4">
+    <div className="flex items-center gap-4 py-4 flex-wrap sm:flex-nowrap">
       <ImageWithFallback src={s.tutorPhoto} alt={s.tutorName} className="w-10 h-10 rounded-xl object-cover flex-shrink-0" />
       <div className="flex-1 min-w-0">
         <div className="text-sm font-semibold text-[#0F172A]">{s.tutorName} · {s.course}</div>
@@ -479,11 +542,28 @@ function StudentSessionRow({ session: s, showAll }: {
           </div>
         )}
       </div>
-      <span className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full flex-shrink-0 ${st.cls}`}>
-        <Icon className="w-3 h-3" /> {st.label}
-      </span>
-      <div className="text-sm font-bold text-[#0F172A] w-16 text-right flex-shrink-0">
-        S/ {s.paid}
+      <div className="flex items-center gap-2 flex-wrap justify-end">
+        <span className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full flex-shrink-0 ${st.cls}`}>
+          <Icon className="w-3 h-3" /> {st.label}
+        </span>
+        {canJoin && (
+          <>
+            <Link to={`/sesion/${s.id}`} className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#1B4EBF] text-white hover:bg-[#1338A0]">
+              <Video className="w-3.5 h-3.5" /> Entrar
+            </Link>
+            <a href={s.meetUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-[#334155] hover:border-[#1B4EBF] hover:text-[#1B4EBF]">
+              <ExternalLink className="w-3.5 h-3.5" /> Meet
+            </a>
+          </>
+        )}
+        {canRate && (
+          <button onClick={() => onRate?.(s)} className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#FFF4EC] text-[#F97316] hover:bg-[#FED7AA]">
+            <Star className="w-3.5 h-3.5" /> Calificar
+          </button>
+        )}
+        <div className="text-sm font-bold text-[#0F172A] w-16 text-right flex-shrink-0">
+          S/ {s.paid}
+        </div>
       </div>
     </div>
   );

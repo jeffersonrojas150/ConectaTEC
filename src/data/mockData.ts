@@ -54,6 +54,35 @@ export const institutes = [
 ];
 
 // Para filtros — combina ambas listas
+export type InstitutionType = 'university' | 'institute';
+
+export interface InstitutionConfig {
+  name: string;
+  type: InstitutionType;
+  domains: string[];
+}
+
+export const institutionConfigs: InstitutionConfig[] = [
+  { name: 'PUCP', type: 'university', domains: ['pucp.edu.pe'] },
+  { name: 'UPC', type: 'university', domains: ['upc.edu.pe'] },
+  { name: 'UNMSM', type: 'university', domains: ['unmsm.edu.pe'] },
+  { name: 'UPN', type: 'university', domains: ['upn.edu.pe'] },
+  { name: 'USIL', type: 'university', domains: ['usil.edu.pe'] },
+  { name: 'UTEC', type: 'university', domains: ['utec.edu.pe'] },
+  { name: 'UL', type: 'university', domains: ['ulima.edu.pe'] },
+  { name: 'UCSUR', type: 'university', domains: ['cientifica.edu.pe'] },
+  { name: 'TECSUP', type: 'institute', domains: ['tecsup.edu.pe'] },
+  { name: 'SENATI', type: 'institute', domains: ['senati.edu.pe'] },
+  { name: 'CIBERTEC', type: 'institute', domains: ['cibertec.edu.pe'] },
+  { name: 'IDAT', type: 'institute', domains: ['idat.edu.pe'] },
+  { name: 'SISE', type: 'institute', domains: ['sise.edu.pe'] },
+  { name: 'CERTUS', type: 'institute', domains: ['certus.edu.pe'] },
+];
+
+export function getInstitutionDomains(name: string) {
+  return institutionConfigs.find(i => i.name === name)?.domains ?? [];
+}
+
 export const allInstitutions = [...universities, ...institutes];
 
 export const subjects = [

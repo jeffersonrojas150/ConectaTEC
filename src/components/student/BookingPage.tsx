@@ -1,8 +1,9 @@
 import { useState, useMemo } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { ArrowLeft, Clock, CheckCircle2, CreditCard, CalendarDays, Sparkles, Info } from 'lucide-react';
-import { tutors } from '../../data/mockData';
+import { ArrowLeft, Clock, CheckCircle2, CreditCard, CalendarDays, Sparkles, Info, Video } from 'lucide-react';
 import { ImageWithFallback } from '../figma/ImageWithFallback';
+import { useAuth } from '../../context/AuthContext';
+import { LearningSession, useAppData } from '../../context/AppDataContext';
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 const HOURS = [
@@ -84,9 +85,10 @@ function computeSelection(
 }
 
 // ─── Pantalla de éxito ────────────────────────────────────────────────────────
-function SuccessScreen({ tutor, day, date, startHour, endHour, blocks, total }: {
+function SuccessScreen({ tutor, day, date, startHour, endHour, blocks, total, session }: {
   tutor: { name: string; photo: string };
   day: string; date: string; startHour: string; endHour: string; blocks: number; total: number;
+  session: LearningSession | null;
 }) {
   const navigate = useNavigate();
   return (
@@ -128,9 +130,14 @@ function SuccessScreen({ tutor, day, date, startHour, endHour, blocks, total }: 
         <button onClick={() => navigate('/buscar')} className="bg-white border border-[#E2E8F0] text-[#0F172A] px-5 py-2.5 rounded-xl text-sm font-semibold hover:border-[#1B4EBF] transition-colors">
           Buscar más tutores
         </button>
-        <Link to="/" className="bg-[#1B4EBF] text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-[#1338A0] transition-colors">
-          Ir al inicio
+        <Link to="/estudiante" className="bg-white border border-[#E2E8F0] text-[#0F172A] px-5 py-2.5 rounded-xl text-sm font-semibold hover:border-[#1B4EBF] transition-colors">
+          Ir a mi espacio
         </Link>
+        {session && (
+          <Link to={`/sesion/${session.id}`} className="inline-flex items-center gap-2 bg-[#1B4EBF] text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-[#1338A0] transition-colors">
+            <Video className="w-4 h-4" /> Entrar a sala
+          </Link>
+        )}
       </div>
     </div>
   );
@@ -139,12 +146,15 @@ function SuccessScreen({ tutor, day, date, startHour, endHour, blocks, total }: 
 // ─── Componente principal ─────────────────────────────────────────────────────
 export function BookingPage() {
   const { id } = useParams();
+  const { user } = useAuth();
+  const { tutors, bookSession } = useAppData();
   const tutor = tutors.find(t => t.id === id);
 
   const [selDay,   setSelDay]   = useState<string | null>(null);
   const [selStart, setSelStart] = useState<number | null>(null);
   const [selEnd,   setSelEnd]   = useState<number | null>(null);
   const [confirmed, setConfirmed] = useState(false);
+  const [createdSession, setCreatedSession] = useState<LearningSession | null>(null);
 
   const availability = useMemo(() => tutor ? generateAvailability(tutor.id) : {}, [tutor]);
   const weekDates    = useMemo(() => getWeekDates(), []);
@@ -167,6 +177,22 @@ export function BookingPage() {
     else { setSelDay(result.day); setSelStart(result.start); setSelEnd(result.end); }
   };
 
+  const handleConfirm = () => {
+    if (!user || !tutor || !canConfirm || !selDay || !startHour) return;
+
+    const session = bookSession({
+      student: user,
+      tutorId: tutor.id,
+      course: tutor.subjects[0] ?? 'Tutoria',
+      date: `${selDay} ${weekDates[DAYS.indexOf(selDay)]}`,
+      time: startHour,
+      duration: blocks * 60,
+      total,
+    });
+    setCreatedSession(session);
+    setConfirmed(true);
+  };
+
   if (confirmed && selDay && selStart !== null && selEnd !== null && startHour && endHour) {
     return (
       <SuccessScreen
@@ -177,6 +203,7 @@ export function BookingPage() {
         endHour={endHour}
         blocks={blocks}
         total={total}
+        session={createdSession}
       />
     );
   }
@@ -354,7 +381,7 @@ export function BookingPage() {
             </div>
 
             <button
-              onClick={() => setConfirmed(true)}
+              onClick={handleConfirm}
               disabled={!canConfirm}
               className="w-full bg-[#F97316] disabled:bg-[#E2E8F0] disabled:text-[#94A3B8] text-white font-semibold py-3 rounded-xl hover:bg-[#EA6C0A] disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2"
             >

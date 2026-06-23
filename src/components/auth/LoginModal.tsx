@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { X, Mail, Lock, User, GraduationCap, ChevronRight, Loader2, AlertCircle, CheckCircle2, BookOpen } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { universities } from '../../data/mockData';
+import { getInstitutionDomains, institutionConfigs, institutes, universities } from '../../data/mockData';
+import logoConectaTec from '../../assets/logoConectaTec.jpeg';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 interface LoginModalProps {
@@ -15,8 +16,6 @@ type Tab = 'login' | 'register';
 type InstitutionType = 'university' | 'institute';
 
 // Institutos técnicos separados de universidades
-const INSTITUTES = ['TECSUP', 'SENATI', 'CIBERTEC', 'IDAT', 'SISE', 'CERTUS'];
-
 // ─── Componente ───────────────────────────────────────────────────────────────
 export function LoginModal({
   isOpen,
@@ -55,6 +54,22 @@ export function LoginModal({
 
   const handleTab = (t: Tab) => { setTab(t); resetState(); };
 
+  const handleRegisterEmailChange = (value: string) => {
+    setRegEmail(value);
+    const domain = value.trim().toLowerCase().split('@')[1];
+    if (!domain) return;
+
+    const matched = institutionConfigs.find(inst =>
+      inst.domains.some(allowed => domain === allowed || domain.endsWith(`.${allowed}`))
+    );
+
+    if (matched) {
+      setInstType(matched.type);
+      setRegUniversity(matched.name);
+      setError('');
+    }
+  };
+
   // ── Login ──
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,6 +92,7 @@ export function LoginModal({
       password: regPassword,
       role: regRole,
       university: regUniversity,
+      institutionType: instType,
     });
     setLoading(false);
     if (!result.ok) setError(result.error ?? 'Error al registrarse.');
@@ -86,7 +102,8 @@ export function LoginModal({
   const isTutor      = regRole === 'tutor';
   const accentColor  = isTutor ? '#F97316' : '#1B4EBF';
   const accentLight  = isTutor ? '#FFF4EC' : '#EEF4FF';
-  const institutionList = instType === 'university' ? universities : INSTITUTES;
+  const institutionList = instType === 'university' ? universities : institutes;
+  const institutionalDomains = regUniversity ? getInstitutionDomains(regUniversity) : [];
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -104,8 +121,8 @@ export function LoginModal({
           </button>
 
           <div className="flex items-center gap-3 mb-5">
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: accentLight }}>
-              <GraduationCap className="w-5 h-5" style={{ color: accentColor }} />
+            <div className="w-10 h-10 rounded-xl bg-white border border-[#E2E8F0] flex items-center justify-center overflow-hidden">
+              <img src={logoConectaTec} alt="ConectaTEC" className="w-8 h-8 object-contain" />
             </div>
             <div>
               <h2 className="text-lg font-extrabold text-[#0F172A]">ConectaTEC</h2>
@@ -207,7 +224,7 @@ export function LoginModal({
               {/* Datos básicos */}
               <Field label="Nombre completo" type="text" value={regName} onChange={setRegName}
                 placeholder="Tu nombre completo" icon={<User className="w-4 h-4 text-[#94A3B8]" />} required />
-              <Field label="Correo institucional" type="email" value={regEmail} onChange={setRegEmail}
+              <Field label="Correo institucional" type="email" value={regEmail} onChange={handleRegisterEmailChange}
                 placeholder="tu@universidad.edu.pe" icon={<Mail className="w-4 h-4 text-[#94A3B8]" />} required />
               <Field label="Contraseña" type="password" value={regPassword} onChange={setRegPassword}
                 placeholder="Mínimo 6 caracteres" icon={<Lock className="w-4 h-4 text-[#94A3B8]" />} required />
@@ -247,6 +264,11 @@ export function LoginModal({
                   <option value="">Selecciona tu {instType === 'university' ? 'universidad' : 'instituto'}</option>
                   {institutionList.map(u => <option key={u} value={u}>{u}</option>)}
                 </select>
+                {institutionalDomains.length > 0 && (
+                  <p className="mt-1.5 text-xs text-[#64748B]">
+                    Usa un correo terminado en {institutionalDomains.map(d => `@${d}`).join(' o ')}.
+                  </p>
+                )}
               </div>
 
               {/* Campos extra SOLO para tutores */}
